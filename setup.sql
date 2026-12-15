@@ -28,6 +28,7 @@ create table if not exists public.kk_sessions(
 create table if not exists public.kk_hosts(
   id uuid primary key default gen_random_uuid(), name text not null, pass_hash text not null,
   fails int not null default 0, locked_until timestamptz, created_at timestamptz not null default now());
+alter table public.kk_hosts add column if not exists code_hash text;
 create unique index if not exists kk_hosts_name on public.kk_hosts(lower(name));
 alter table public.kk_groups add column if not exists host_id uuid references public.kk_hosts on delete cascade;
 alter table public.kk_groups add column if not exists voting boolean not null default false;
@@ -41,6 +42,18 @@ create table if not exists public.kk_themes(
   person_id uuid references public.kk_people on delete set null, title text not null, created_at timestamptz not null default clock_timestamp());
 create table if not exists public.kk_votes(
   person_id uuid primary key references public.kk_people on delete cascade, theme_id uuid not null references public.kk_themes on delete cascade);
+
+-- Indexes: keep lookups quick however many groups there are.
+create index if not exists kk_i_people on public.kk_people(group_id);
+create index if not exists kk_i_baby on public.kk_people(baby_id);
+create index if not exists kk_i_wishes on public.kk_wishes(person_id);
+create index if not exists kk_i_notes on public.kk_notes(giver_id);
+create index if not exists kk_i_themes on public.kk_themes(group_id);
+create index if not exists kk_i_votes on public.kk_votes(theme_id);
+create index if not exists kk_i_groups on public.kk_groups(host_id);
+create index if not exists kk_i_sess_h on public.kk_sessions(host_id);
+create index if not exists kk_i_sess_p on public.kk_sessions(person_id);
+create index if not exists kk_i_sess_g on public.kk_sessions(group_id);
 
 -- Clear older versions of these functions so this file can be run again after an update.
 do $$ declare f regprocedure; begin
@@ -72,6 +85,40 @@ declare r public.kk_groups; h public.kk_hosts := kk__host(p_admin); begin
 create or replace function public.kk__name(p text) returns text language plpgsql immutable as $$
 begin p := left(trim(coalesce(p,'')),40); if p='' then raise exception 'Please type a name.'; end if; return p; end $$;
 
+-- Recovery codes: shown once, stored only as a hash.
+create or replace function public.kk__new_code(p_host uuid) returns text language plpgsql security definer set search_path=public,extensions as $$
+declare a text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; b bytea := gen_random_bytes(12); c text := ''; begin
+  for i in 0..11 loop c := c||substr(a,1+get_byte(b,i)%31,1); end loop;
+  update kk_hosts set code_hash=crypt(c,gen_salt('bf')) where id=p_host;
+  return substr(c,1,4)||'-'||substr(c,5,4)||'-'||substr(c,9,4); end $$;
+-- For the site owner only, from the SQL Editor, when someone lost their password AND their code:
+--   select kk__owner_reset('Organizer name');
+create or replace function public.kk__owner_reset(p_name text) returns text language plpgsql security definer set search_path=public,extensions as $$
+declare h uuid; begin
+  select id into h from kk_hosts where lower(name)=lower(trim(p_name));
+  if h is null then raise exception 'No organizer with that name.'; end if;
+  update kk_hosts set fails=0,locked_until=null where id=h; return kk__new_code(h); end $$;
+create or replace function public.kk_host_reset(p_name text, p_code text, p_pass text) returns json language plpgsql security definer set search_path=public,extensions as $$
+declare h kk_hosts; t uuid; c text := upper(regexp_replace(coalesce(p_code,''),'[^A-Za-z0-9]','','g')); begin
+  if length(coalesce(p_pass,''))<8 then raise exception 'Use at least 8 characters for the password.'; end if;
+  select * into h from kk_hosts where lower(name)=lower(trim(coalesce(p_name,''))) for update;
+  if h.id is null then return json_build_object('error','That name and recovery code do not match.'); end if;
+  if h.locked_until>now() then return json_build_object('error','Too many tries. Wait 10 minutes, then try again.'); end if;
+  if h.code_hash is null or crypt(c,h.code_hash)<>h.code_hash then
+    update kk_hosts set fails=case when h.fails>=9 then 0 else h.fails+1 end, locked_until=case when h.fails>=9 then now()+interval '10 minutes' end where id=h.id;
+    return json_build_object('error','That name and recovery code do not match.'); end if;
+  update kk_hosts set pass_hash=crypt(p_pass,gen_salt('bf')),fails=0,locked_until=null where id=h.id;
+  delete from kk_sessions where host_id=h.id;
+  insert into kk_sessions(host_id) values(h.id) returning token into t;
+  return json_build_object('token',t,'code',kk__new_code(h.id)); end $$;
+create or replace function public.kk_host_code(p_admin uuid, p_pass text) returns json language plpgsql security definer set search_path=public,extensions as $$
+declare h kk_hosts := kk__host(p_admin); begin
+  if h.locked_until>now() then return json_build_object('error','Too many tries. Wait 10 minutes, then try again.'); end if;
+  if crypt(coalesce(p_pass,''),h.pass_hash)<>h.pass_hash then
+    update kk_hosts set fails=case when h.fails>=9 then 0 else h.fails+1 end, locked_until=case when h.fails>=9 then now()+interval '10 minutes' end where id=h.id;
+    return json_build_object('error','That password is not right.'); end if;
+  return json_build_object('code',kk__new_code(h.id)); end $$;
+
 create or replace function public.kk_host_new(p_name text, p_pass text) returns json language plpgsql security definer set search_path=public,extensions as $$
 declare h uuid; t uuid; n text := kk__name(p_name); begin
   if (select count(*) from kk_hosts where created_at>now()-interval '1 hour')>=20 then raise exception 'Too many new organizers right now. Try again in an hour.'; end if;
@@ -79,7 +126,7 @@ declare h uuid; t uuid; n text := kk__name(p_name); begin
   if exists(select 1 from kk_hosts where lower(name)=lower(n)) then raise exception 'That organizer name is taken. Sign in, or pick another name.'; end if;
   insert into kk_hosts(name,pass_hash) values(n,crypt(p_pass,gen_salt('bf'))) returning id into h;
   insert into kk_sessions(host_id) values(h) returning token into t;
-  return json_build_object('token',t); end $$;
+  return json_build_object('token',t,'code',kk__new_code(h)); end $$;
 create or replace function public.kk_host_login(p_name text, p_pass text) returns json language plpgsql security definer set search_path=public,extensions as $$
 declare h kk_hosts; t uuid; begin
   select * into h from kk_hosts where lower(name)=lower(trim(coalesce(p_name,''))) for update;
@@ -95,7 +142,7 @@ create or replace function public.kk_host_out(p_admin uuid) returns void languag
 begin delete from kk_sessions where token=p_admin and host_id is not null; end $$;
 create or replace function public.kk_host_list(p_admin uuid) returns json language plpgsql stable security definer set search_path=public,extensions as $$
 declare h kk_hosts := kk__host(p_admin); begin
-  return json_build_object('name',h.name,'groups',(select coalesce(json_agg(json_build_object('code',g.code,'title',g.title,'date',g.party_date,'place',g.place,'theme',g.theme,'voting',g.voting,'drawn',g.drawn,'revealed',g.revealed,
+  return json_build_object('name',h.name,'has_code',h.code_hash is not null,'groups',(select coalesce(json_agg(json_build_object('code',g.code,'title',g.title,'date',g.party_date,'place',g.place,'theme',g.theme,'voting',g.voting,'drawn',g.drawn,'revealed',g.revealed,
     'people',x.n,'wished',x.w,'bought',x.b) order by g.party_date nulls last,g.created_at),'[]') from kk_groups g
     cross join lateral (select count(*) n, count(*) filter(where exists(select 1 from kk_wishes w where w.person_id=p.id)) w, count(*) filter(where p.gift<>'none') b from kk_people p where p.group_id=g.id) x where g.host_id=h.id)); end $$;
 create or replace function public.kk_create(p_admin uuid, p_title text, p_date date, p_copy text) returns json language plpgsql security definer set search_path=public,extensions as $$
@@ -227,6 +274,21 @@ declare g kk_groups := kk__adm(p_admin,p_code); n text := kk__name(p_name); begi
     if (select count(*) from kk_people where group_id=g.id)>=60 then raise exception 'The limit is 60 people.'; end if;
     insert into kk_people(group_id,name,house) values(g.id,n,left(trim(coalesce(p_house,'')),40));
   else update kk_people set name=n,house=left(trim(coalesce(p_house,'')),40) where id=p_id and group_id=g.id; end if; end $$;
+-- Add many people at once. p_list is [{"name":"Ana","house":"Cruz"}, ...]
+create or replace function public.kk_people_add(p_admin uuid, p_code text, p_list jsonb) returns json language plpgsql security definer set search_path=public,extensions as $$
+declare g kk_groups := kk__adm(p_admin,p_code); x jsonb; nm text; n int; added int := 0; skip text[] := '{}'; begin
+  perform 1 from kk_groups where id=g.id for update;
+  if (select drawn from kk_groups where id=g.id) then raise exception 'Names are already drawn. Undo the draw first.'; end if;
+  if jsonb_typeof(p_list) is distinct from 'array' or jsonb_array_length(p_list)=0 then raise exception 'Type at least one name.'; end if;
+  select count(*) into n from kk_people where group_id=g.id;
+  for x in select * from jsonb_array_elements(p_list) loop
+    nm := left(regexp_replace(trim(coalesce(x->>'name','')),'\s+',' ','g'),40);
+    if nm='' then continue; end if;
+    if exists(select 1 from kk_people where group_id=g.id and lower(name)=lower(nm)) then skip := skip||nm; continue; end if;
+    if n+added>=60 then raise exception 'That goes over the limit of 60 people. Nothing was added.'; end if;
+    insert into kk_people(group_id,name,house) values(g.id,nm,left(trim(coalesce(x->>'house','')),40)); added := added+1;
+  end loop;
+  return json_build_object('added',added,'skipped',to_json(skip)); end $$;
 create or replace function public.kk_person_del(p_admin uuid, p_code text, p_id uuid) returns void language plpgsql security definer set search_path=public,extensions as $$
 declare g kk_groups := kk__adm(p_admin,p_code); begin
   if g.drawn then raise exception 'Names are already drawn. Undo the draw first.'; end if;
@@ -269,6 +331,34 @@ create or replace function public.kk_reveal(p_admin uuid, p_code text, p_on bool
 declare g kk_groups := kk__adm(p_admin,p_code); begin
   if not g.drawn then raise exception 'Names have not been drawn yet.'; end if;
   update kk_groups set revealed=p_on where id=g.id; end $$;
+
+-- One trip instead of two: do one action, then hand back the refreshed page data.
+create or replace function public.kk_act(p_do text, p_args jsonb, p_code text, p_token uuid default null, p_admin uuid default null) returns json language plpgsql security definer set search_path=public,extensions as $$
+declare a jsonb := coalesce(p_args,'{}'); r json; i uuid := nullif(a->>'p_id','')::uuid; begin
+  case p_do
+    when 'vote' then perform kk_vote(p_token,i);
+    when 'gift' then perform kk_gift(p_token,a->>'p_gift');
+    when 'note' then perform kk_note(p_token,(a->>'p_to_baby')::boolean,a->>'p_body');
+    when 'open' then r := kk_open(p_token);
+    when 'me_save' then perform kk_me_save(p_token,a->>'p_likes',a->>'p_sizes',a->>'p_avoid');
+    when 'wish_save' then perform kk_wish_save(p_token,i,a->>'p_title',a->>'p_link',a->>'p_note',(a->>'p_top')::boolean);
+    when 'wish_del' then perform kk_wish_del(p_token,i);
+    when 'theme_add' then perform kk_theme_add(p_code,(a->>'p_token')::uuid,(a->>'p_admin')::uuid,a->>'p_title');
+    when 'theme_del' then perform kk_theme_del(p_admin,p_code,i);
+    when 'theme_pick' then perform kk_theme_pick(p_admin,p_code,i);
+    when 'voting' then perform kk_voting(p_admin,p_code,(a->>'p_on')::boolean);
+    when 'self_join' then perform kk_self_join(p_admin,p_code,(a->>'p_on')::boolean);
+    when 'group_save' then perform kk_group_save(p_admin,p_code,a->>'p_title',nullif(a->>'p_date','')::date,a->>'p_time',a->>'p_place',a->>'p_budget',a->>'p_theme',a->>'p_note');
+    when 'person_save' then perform kk_person_save(p_admin,p_code,i,a->>'p_name',a->>'p_house');
+    when 'people_add' then r := kk_people_add(p_admin,p_code,a->'p_list');
+    when 'person_del' then perform kk_person_del(p_admin,p_code,i);
+    when 'pin_reset' then perform kk_pin_reset(p_admin,p_code,i);
+    when 'draw' then perform kk_draw(p_admin,p_code);
+    when 'undraw' then perform kk_undraw(p_admin,p_code);
+    when 'reveal' then perform kk_reveal(p_admin,p_code,(a->>'p_on')::boolean);
+    else raise exception 'Unknown action.';
+  end case;
+  return json_build_object('result',r,'state',kk_state(p_code,p_token,p_admin)); end $$;
 
 -- Helpers (kk__) stay private. The site may only call the kk_ functions.
 do $$ declare f record; begin
