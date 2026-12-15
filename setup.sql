@@ -43,6 +43,10 @@ create table if not exists public.kk_themes(
 create table if not exists public.kk_votes(
   person_id uuid primary key references public.kk_people on delete cascade, theme_id uuid not null references public.kk_themes on delete cascade);
 
+-- A custom link ending, like /SouthAd2026
+alter table public.kk_groups add column if not exists slug text;
+create unique index if not exists kk_groups_slug on public.kk_groups(lower(slug));
+
 -- One tiny face photo per person (kept apart so everything else stays light)
 create table if not exists public.kk_faces(person_id uuid primary key references public.kk_people on delete cascade, data text not null, at timestamptz not null default clock_timestamp());
 
@@ -146,7 +150,7 @@ create or replace function public.kk_host_out(p_admin uuid) returns void languag
 begin delete from kk_sessions where token=p_admin and host_id is not null; end $$;
 create or replace function public.kk_host_list(p_admin uuid) returns json language plpgsql stable security definer set search_path=public,extensions as $$
 declare h kk_hosts := kk__host(p_admin); begin
-  return json_build_object('name',h.name,'has_code',h.code_hash is not null,'groups',(select coalesce(json_agg(json_build_object('code',g.code,'title',g.title,'date',g.party_date,'place',g.place,'theme',g.theme,'voting',g.voting,'drawn',g.drawn,'revealed',g.revealed,
+  return json_build_object('name',h.name,'has_code',h.code_hash is not null,'groups',(select coalesce(json_agg(json_build_object('code',g.code,'slug',g.slug,'title',g.title,'date',g.party_date,'place',g.place,'theme',g.theme,'voting',g.voting,'drawn',g.drawn,'revealed',g.revealed,
     'people',x.n,'wished',x.w,'bought',x.b) order by g.party_date nulls last,g.created_at),'[]') from kk_groups g
     cross join lateral (select count(*) n, count(*) filter(where exists(select 1 from kk_wishes w where w.person_id=p.id)) w, count(*) filter(where p.gift<>'none') b from kk_people p where p.group_id=g.id) x where g.host_id=h.id)); end $$;
 create or replace function public.kk_create(p_admin uuid, p_title text, p_date date, p_copy text) returns json language plpgsql security definer set search_path=public,extensions as $$
@@ -218,10 +222,11 @@ declare g kk_groups; n text := regexp_replace(kk__name(p_name),'\s+',' ','g'); p
 create or replace function public.kk_state(p_code text, p_token uuid default null, p_admin uuid default null) returns json language plpgsql stable security definer set search_path=public,extensions as $$
 declare g kk_groups; m kk_people; a boolean; begin
   select * into g from kk_groups where code=p_code;
+  if g.id is null then select * into g from kk_groups where lower(slug)=lower(p_code); end if;
   if g.id is null then return json_build_object('error','This exchange was not found. Check the link.'); end if;
   select p.* into m from kk_sessions s join kk_people p on p.id=s.person_id where s.token=p_token and s.group_id=g.id;
   a := exists(select 1 from kk_sessions where token=p_admin and host_id=g.host_id);
-  return json_build_object(
+  return json_build_object('code',g.code,'slug',g.slug,
     'group',json_build_object('title',g.title,'date',g.party_date,'time',g.party_time,'place',g.place,'budget',g.budget,'theme',g.theme,'voting',g.voting,'self_join',g.self_join,'note',g.note,'drawn',g.drawn,'revealed',g.revealed),
     'people',(select coalesce(json_agg(json_build_object('id',p.id,'name',p.name,'joined',p.pin_hash is not null,'face',(select floor(extract(epoch from f.at)*1000) from kk_faces f where f.person_id=p.id),
         'wishes',(select count(*) from kk_wishes w where w.person_id=p.id),
@@ -339,6 +344,14 @@ begin
   delete from kk_notes where giver_id=any(ids);
   for i in 1..n loop update kk_people set baby_id=ids[b[i]],opened=false,gift='none' where id=ids[i]; end loop;
   update kk_groups set drawn=true,revealed=false where id=g.id; end $$;
+create or replace function public.kk_slug_save(p_admin uuid, p_code text, p_slug text) returns void language plpgsql security definer set search_path=public,extensions as $$
+declare g kk_groups := kk__adm(p_admin,p_code); v text := trim(coalesce(p_slug,'')); begin
+  if v='' then update kk_groups set slug=null where id=g.id; return; end if;
+  if v !~ '^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$' then raise exception 'Use only letters, numbers and dashes.'; end if;
+  if length(v)<4 or length(v)>30 then raise exception 'Use 4 to 30 characters.'; end if;
+  if lower(v) ~ '^[0-9a-f]{12}$' or lower(v) in('index','config','invite','admin','organizer','join','home','login','help','about','privacy','terms','netlify') or exists(select 1 from kk_groups where lower(slug)=lower(v) and id<>g.id) then raise exception 'That link is taken. Try another one.'; end if;
+  update kk_groups set slug=v where id=g.id;
+exception when unique_violation then raise exception 'That link is taken. Try another one.'; end $$;
 create or replace function public.kk_self_join(p_admin uuid, p_code text, p_on boolean) returns void language plpgsql security definer set search_path=public,extensions as $$
 declare g kk_groups := kk__adm(p_admin,p_code); begin update kk_groups set self_join=p_on where id=g.id; end $$;
 create or replace function public.kk_reveal(p_admin uuid, p_code text, p_on boolean) returns void language plpgsql security definer set search_path=public,extensions as $$
@@ -362,6 +375,7 @@ declare a jsonb := coalesce(p_args,'{}'); r json; i uuid := nullif(a->>'p_id',''
     when 'theme_del' then perform kk_theme_del(p_admin,p_code,i);
     when 'theme_pick' then perform kk_theme_pick(p_admin,p_code,i);
     when 'voting' then perform kk_voting(p_admin,p_code,(a->>'p_on')::boolean);
+    when 'slug_save' then perform kk_slug_save(p_admin,p_code,a->>'p_slug');
     when 'self_join' then perform kk_self_join(p_admin,p_code,(a->>'p_on')::boolean);
     when 'group_save' then perform kk_group_save(p_admin,p_code,a->>'p_title',nullif(a->>'p_date','')::date,a->>'p_time',a->>'p_place',a->>'p_budget',a->>'p_theme',a->>'p_note');
     when 'person_save' then perform kk_person_save(p_admin,p_code,i,a->>'p_name',a->>'p_house');

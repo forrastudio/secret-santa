@@ -18,3 +18,9 @@
   for = "/art/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Custom links like /SouthAd2026 open the site. Real files still win.
+[[redirects]]
+  from = "/:name"
+  to = "/index.html"
+  status = 200

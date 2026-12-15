@@ -23,6 +23,7 @@ git switch main && git merge dev && git push && git switch dev
 
 ## Good to know
 - With `config.js` empty, the site runs a preview with made-up groups.
+- Each exchange can have its own ending, like `/SouthAd2026` (Organizer > Your link). The original `?g=` link keeps working.
 - Tables are locked. The browser can only call the `kk_` functions, so pairs stay secret.
 - Organizers reset their own password with a recovery code. If someone lost both, run `select kk__owner_reset('Organizer name');` in Supabase > SQL Editor and send them the new code, after checking it's really them.
 
