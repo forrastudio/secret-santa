@@ -1,4 +1,4 @@
-# Kris Kringle
+# Secret Santa
 
 Gift exchange site by mypocketsite.online. One organizer runs many exchanges; members join from a link.
 

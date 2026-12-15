@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kris Kringle</title>
+<title>Secret Santa</title>
 <meta name="description" content="Tap your name, add your wishlist and find out who your baby is.">
-<meta property="og:title" content="You’re invited to a Kris Kringle!">
+<meta property="og:title" content="You’re invited to a Secret Santa!">
 <meta property="og:description" content="Tap your name, add your wishlist and find out who your baby is.">
-<meta property="og:image" content="https://kringle.mypocketsite.online/invite.png">
+<meta property="og:image" content="https://secretsanta.mypocketsite.online/invite.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='12' width='24' height='17' rx='2' fill='%23a23423'/%3E%3Crect x='2' y='9' width='28' height='7' rx='2' fill='%23b23a28'/%3E%3Cpath d='M14 9h4v20h-4z' fill='%23f0b6aa'/%3E%3Cpath d='M16 9C9 1 4 7 16 9c12-2 7-8 0 0' fill='none' stroke='%23f0b6aa' stroke-width='2.5'/%3E%3C/svg%3E">
-<meta name="claude:search" content="A gift exchange site for any group, also called Kris Kringle, Secret Santa or monito monita. One organizer runs several exchanges from a home page. Members vote on a theme. Each person taps their present to sign in, picks a wrapped gift to find out who their baby is, keeps a wishlist and asks their baby questions in secret. Cozy hand-drawn Christmas look: brick red and warm paper, string lights, a black dachshund in a sweater, a tree and painted presents. Has a step-by-step guide. Organizer pages add people, draw names and start the big reveal.">
+<meta name="claude:search" content="A Secret Santa gift exchange site for any group, also called Kris Kringle or monito monita. One organizer runs several exchanges from a home page. Members vote on a theme. Each person taps their present to sign in, picks a wrapped gift to find out who their baby is, keeps a wishlist and asks their baby questions in secret. Cozy hand-drawn Christmas look: brick red and warm paper, string lights, a black dachshund in a sweater, a tree and painted presents. Has a step-by-step guide. Organizer pages add people, draw names and start the big reveal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Borel&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <style>
 .top{background:var(--red);color:var(--paper);position:relative;overflow:hidden}
 .lan{display:block;width:100%;height:62px;position:absolute;top:0;left:0}
-.top .w{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 24px;align-items:end;padding-top:66px}
+.top .w{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 425px;gap:0 16px;align-items:end;padding-top:66px}
 .say{padding-bottom:44px;align-self:center}
 .scene{display:block;width:100%;height:auto;overflow:visible}
 .snow{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:30px;display:block}.snow path{fill:var(--bg)}
@@ -57,12 +57,12 @@ nav .w{display:flex;overflow-x:auto;gap:10px;scrollbar-width:none}
 nav button{flex:none;min-height:54px;padding:0 12px;background:none;border:0;border-bottom:4px solid transparent;font-weight:700;cursor:pointer;color:var(--soft)}
 nav button[aria-current]{color:var(--ink);border-color:var(--act)}
 @media(max-width:900px){.top .w{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:0 14px}}
-@media(max-width:600px){.top .w{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:6px}.scene{width:min(250px,72%);margin-left:auto}}
+@media(max-width:600px){.top .w{grid-template-columns:minmax(0,1fr)}.say{padding-bottom:6px}.scene{width:min(300px,86%);margin-left:auto}}
 </style>
 <div class="demo" id="demo" hidden>Preview with made-up groups. Any 4-number PIN works. Nothing is saved.</div>
 <header class="top">
   <svg class="lan" id="lan" aria-hidden="true"></svg>
-  <div class="w"><div class="say"><div class="tb"><button id="back" data-a="home" hidden>All exchanges</button><button data-a="guide">How it works</button></div><h1 id="title">Kris Kringle</h1><dl class="facts" id="facts"></dl><p class="tnote" id="tnote"></p></div><svg class="scene" id="scene" viewBox="0 0 400 238" aria-hidden="true"></svg></div>
+  <div class="w"><div class="say"><div class="tb"><button id="back" data-a="home" hidden>All exchanges</button><button data-a="guide">How it works</button></div><h1 id="title">Secret Santa</h1><dl class="facts" id="facts"></dl><p class="tnote" id="tnote"></p></div><svg class="scene" id="scene" viewBox="0 0 470 238" aria-hidden="true"></svg></div>
   <svg class="snow" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C90 2 170 4 270 13S470 24 590 12S800 2 900 12S1090 22 1200 8V31H0z"/></svg>
 </header>
 <nav id="nav" hidden><div class="w" id="tabs"></div></nav>
@@ -119,6 +119,7 @@ dialog{border:0;border-radius:22px;padding:28px;width:min(450px,calc(100vw - 28p
 .vb{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:56px;padding:10px 18px;border:2px solid var(--line);border-radius:var(--hand);background:var(--panel);font-weight:700;text-align:left}
 button.vb{cursor:pointer}.vb i{position:absolute;z-index:-1;inset:0 auto 0 0;background:var(--fill)}.vb span{position:relative;overflow-wrap:anywhere}.vb span:last-child{flex:none}
 .vb[aria-pressed=true]{outline:3px solid var(--mark);outline-offset:-3px}.vb[aria-pressed=true] span:last-child::before{content:"Your vote, ";font-weight:400}
+.withsanta{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center}.withsanta svg{width:72px;display:block}
 .todo{display:grid;gap:12px;margin-top:22px;max-width:620px}.todo button,.todo div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:68px;padding:11px 18px;text-align:left;border:2px solid var(--line);border-radius:var(--hand);background:var(--panel)}
 .todo button{cursor:pointer}.todo button:hover{border-color:var(--act)}.todo div{border-style:dashed;background:none}.todo b{display:block}.todo small{color:var(--soft);font-size:15px}.todo em{font-style:normal;font-weight:700;color:var(--act)}
 .todo svg{width:34px;fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.todo .ok svg{stroke:light-dark(#2f5d46,#8fbf9f)}
@@ -138,7 +139,7 @@ button.vb{cursor:pointer}.vb i{position:absolute;z-index:-1;inset:0 auto 0 0;bac
 <script src="config.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id),cfg=window.KRINGLE||{},DEMO=!cfg.url||!cfg.key;
+const $=id=>document.getElementById(id),cfg=window.SANTA||{},DEMO=!cfg.url||!cfg.key;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(_){}}};
 
@@ -147,10 +148,10 @@ const D={G:{},s:{},k:0,host:'Sample organizer'};
 const mkG=(code,g,ppl=[],themes=[])=>{const x=D.G[code]={g:{title:'',date:null,time:'',place:'',budget:'',theme:'',note:'',drawn:false,revealed:false,voting:false,self_join:true,...g},p:[],w:[],n:[],t:[]};
  ppl.forEach(([name,house,likes,sizes,avoid,ws=[],gift='none'],i)=>{const id=code+i;x.p.push({id,name,house:house||'',likes:likes||'',sizes:sizes||'',avoid:avoid||'',joined:ws.length>0,opened:g.drawn&&ws.length>1,gift});ws.forEach(([title,note,top])=>x.w.push({id:'w'+D.k++,person:id,title,note:note||'',top:!!top,link:''}))});
  themes.forEach(([title,by])=>x.t.push({id:'t'+D.k++,title,by:by.map(i=>code+i)}));return x};
-mkG('barkada',{title:'Barkada Kris Kringle',date:'2026-12-22',time:'7:00 pm',place:'Bea’s place',budget:'₱500 to ₱800',note:'Put your baby’s name on the gift, not yours.',voting:true},[
+mkG('barkada',{title:'Barkada Secret Santa',date:'2026-12-22',time:'7:00 pm',place:'Bea’s place',budget:'₱500 to ₱800',note:'Put your baby’s name on the gift, not yours.',voting:true},[
 ['Bea','','Reading, matcha','Ring 6, shirt S','No scented candles',[['Matcha whisk set','',1],['Book light','Clip-on, warm light']]],['Miguel','Couple 1','Basketball, sneakers','Shirt L, shoes 10','No white socks',[['Gym towel','Quick dry',1],['Phone stand']]],['Tricia','Couple 1','Baking, beach trips','Shirt M','Strong perfume',[['Silicone baking mat','',1]]],['Jun','','Board games','Shirt M','',[['Card game for 6','',1]]],['Carla','','Plants, film cameras','Shirt S','No mugs',[['Roll of film','35mm, color',1]]],['Nico','','','','']],
 [['Something cozy',[0,3]],['Something handmade',[1]],['Starts with your baby’s first letter',[2,4]]]);
-{const o=mkG('office',{title:'Office Exchange Gift',date:'2026-12-18',time:'4:00 pm',place:'Pantry, 5th floor',budget:'₱300',theme:'Desk upgrade',note:'Open gifts one at a time. Guess your mommy first!',drawn:true},[
+{const o=mkG('office',{title:'Office Exchange Gift',date:'2026-12-18',time:'4:00 pm',place:'Pantry, 5th floor',budget:'₱300',theme:'Desk upgrade',note:'Open gifts one at a time. Guess your Santa first!',drawn:true},[
 ['Dana','Design','Coffee, stationery','','No mugs please',[['Pour-over dripper','',1],['Dotted notebook','A5']],'bought'],['Rico','Design','Cycling','Shirt L','',[['Cable organizer','',1],['Desk plant','Low light']],'wrapped'],['Mara','Finance','Tea, puzzles','','Peanuts',[['Tea sampler','',1],['Mini puzzle']],'none'],['Leo','Finance','Keyboards','Shirt M','',[['Wrist rest','',1],['Keycap set','Any color']],'bought'],['Ivy','Ops','Skincare, cats','','',[['Cat desk calendar','2027',1]],'none'],['Tess','Ops','','','']]);
 [2,4,5,1,0,3].forEach((b,i)=>o.p[i].baby='office'+b);o.n.push({g:'office1',m:true,body:'Any color you don’t like?'},{g:'office4',m:true,body:'Is your desk near the window?'},{g:'office4',m:false,body:'Yes! Who is this?'})}
 mkG('cousins',{title:'Cousins Christmas',date:'2026-12-25',place:'Lola’s house'},[['Andre'],['Kat'],['Jia']]);
@@ -228,14 +229,22 @@ const dog=`<g stroke-linecap="round" stroke-linejoin="round"><path d="M216 151C2
  <path d="M72 146C86 152 102 150 116 142" stroke="${C.mus}" stroke-width="14" fill="none"/><path d="M106 150C112 162 112 172 108 184" stroke="${C.mus}" stroke-width="12" fill="none"/><path d="M103 190V196M108 190V197M113 189V195" stroke="${C.mus}" stroke-width="2.600"/>
  <path d="M72 82C74 66 100 62 108 84C96 80 84 79 72 82z" fill="${C.blue}"/><path d="M71 84C84 79 98 80 109 87" stroke="${C.paper}" stroke-width="7" fill="none"/><circle cx="89" cy="64" r="7" fill="${C.paper}"/>
  <path d="M66 121L32 127C20 129 16 117 25 113" stroke="${C.paper}" stroke-width="7" fill="none"/><path d="M58 119L55 126M48 121L45 128M38 123L35 130M24 125L28 120" stroke="${C.pink}" stroke-width="4"/></g>`;
+/* Santa, shushing from behind the tree */
+const santaHead=`<circle cx="0" cy="-104" r="19" fill="#efc5a2"/><path d="M-21-110C-31-88-22-60-2-52C18-58 31-86 22-110C17-101 11-99 0-99C-11-99-17-101-21-110z" fill="${C.paper}"/><circle cx="-11" cy="-101" r="3.600" fill="${C.pink}"/><circle cx="12" cy="-101" r="3.600" fill="${C.pink}"/><path d="M-12-107C-10-111-6-111-4-107M5-107C7-111 11-111 13-107" stroke="${C.ink}" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M0-95C-6-101-15-97-17-89C-10-87-4-89 0-93C4-89 10-87 17-89C15-97 6-101 0-95z" fill="#fff"/><circle cx="0" cy="-98" r="4.500" fill="#e08a74"/>
+ <path d="M-21-116C-18-142 2-156 24-146C36-140 41-126 40-112C34-120 28-123 22-124L21-115z" fill="#d8543d"/><path d="M-22-115C-8-120 8-120 22-115" stroke="${C.paper}" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="41" cy="-108" r="7.500" fill="${C.paper}"/>`;
+const santa=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M26-6C48-2 72-6 76-30C78-54 60-70 46-74L40-82L34-74C20-62 16-22 26-6z" fill="#b98546"/><path d="M33-74C38-71 43-71 48-74" stroke="${C.ink}" stroke-width="3" fill="none"/>
+ <path d="M-27 0C-28-8-22-12-10-12H-6V0zM8 0V-12H14C25-12 30-8 29 0z" fill="${C.ink}"/><path d="M-36-12C-41-48-30-82 0-86C30-82 41-48 36-12C12-6-12-6-36-12z" fill="#d8543d"/><path d="M-36-12C-12-6 12-6 36-12" stroke="${C.paper}" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M0-56V-14" stroke="${C.paper}" stroke-width="8"/><path d="M-37-41C-12-35 12-35 37-41" stroke="${C.ink}" stroke-width="9" fill="none"/><rect x="-8" y="-45" width="16" height="14" rx="3" fill="none" stroke="${C.mus}" stroke-width="4"/>
+ ${santaHead}<path d="M-28-66C-44-56-42-44-30-54L-14-74" stroke="#c2452f" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M-17-70L-12-77" stroke="${C.paper}" stroke-width="17" fill="none"/><circle cx="-6" cy="-82" r="8" fill="${C.pine}"/><path d="M-4-85L-1-95" stroke="${C.pine}" stroke-width="6" stroke-linecap="round"/></g>`;
+const santaFace=`<svg viewBox="-58 -164 124 124" aria-hidden="true"><g filter="url(#cray)"><circle cx="4" cy="-102" r="58" fill="${C.pine}"/>${santaHead}</g></svg>`;
 const inner=h=>h.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replace(/ filter="url\(#cray\)"/g,'').replace(/ class="lid"/,'');
 const put=(i,x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">${inner(gift(i))}</g>`;
-$('scene').innerHTML=`<g filter="url(#cray)">${burst(40,44,13,C.paper,3.500)}${burst(196,62,9,C.pink,3)}${burst(262,40,11,C.mus,3.500)}<circle cx="150" cy="40" r="3" fill="${C.mus}"/><circle cx="226" cy="92" r="3" fill="${C.paper}"/><circle cx="10" cy="84" r="3" fill="${C.pink}"/>${tree(322,212)}${put(0,262,142,.58)}${put(7,336,128,.7)}${put(3,304,168,.4)}${dog}</g>`;
+$('scene').innerHTML=`<g filter="url(#cray)">${burst(40,44,13,C.paper,3.500)}${burst(196,62,9,C.pink,3)}${burst(246,36,11,C.mus,3.500)}${burst(352,58,9,C.paper,3)}<circle cx="150" cy="40" r="3" fill="${C.mus}"/><circle cx="226" cy="92" r="3" fill="${C.paper}"/><circle cx="10" cy="84" r="3" fill="${C.pink}"/>${santa(306,211)}${tree(398,212)}${put(0,346,146,.54)}${put(7,408,130,.68)}${put(3,380,168,.4)}${dog}</g>`;
 function lights(){const W=$('lan').clientWidth||800,n=Math.max(3,Math.round(W/190)),cs=[C.mus,C.pink,C.blue,C.paper,'#7fae8c'];let d='M-4 4',o='',k=0;
   for(let i=0;i<n;i++){const a=i*W/n,w=W/n;d+=`Q${a+w/2} ${46+(i%2)*8} ${a+w} 4`;for(const t of[.14,.32,.5,.68,.86]){const y=4*(1-t)**2+2*t*(1-t)*(46+(i%2)*8)+4*t*t,x=a+w*t;o+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(k*37%40)-20})"><path d="M-3-1H3V5H-3z" fill="#1f3d2e"/><path d="M-4 5C-8 11-6 18 0 22C6 18 8 11 4 5z" fill="${cs[k++%5]}"/></g>`}}
   $('lan').innerHTML=`<g filter="url(#cray)"><path d="${d}" stroke="#1f3d2e" stroke-width="3" fill="none"/>${o}</g>`}
 /* line doodles along the bottom */
 const DOO=[
+ c=>`<path d="M-16-6C-14-26 4-34 18-24C24-20 25-12 24-6" stroke="${c.red}"/><path d="M-18-4C-6-8 6-8 18-4M-16-1C-22 14-12 28 0 32C12 28 22 14 16-1M-9 12C-4 8-1 9 0 12C1 9 4 8 9 12" stroke="${c.blue}"/><path d="M-7 3V4M7 3V4" stroke="${c.pine}" stroke-width="4"/><circle cx="25" cy="-2" r="4" stroke="${c.blue}"/><path d="M-1 8H1" stroke="${c.red}" stroke-width="4"/>`,
  c=>`<path d="M0-30V-22M-5-22H5V-17H-5zM0-17C-16-15-18 8 0 14C18 8 16-15 0-17zM-13-6C-4-1 4-1 13-6M-13 3C-4 8 4 8 13 3" stroke="${c.red}"/>`,
  c=>`<path d="M-7-10H7V26H-7zM-7 0L7-6M-7 10L7 4M-7 20L7 14M-14 26H14" stroke="${c.blue}"/><path d="M0-12V-16C-6-21-1-27 0-32C2-27 6-21 0-16" stroke="${c.mus}"/>`,
  c=>`<path d="M6 26V-12C6-26-14-26-14-11" stroke="${c.red}" stroke-width="7"/><path d="M6 18V14M6 4V0M4-14L8-10M-8-22L-4-20" stroke="${c.bg}" stroke-width="5"/>`,
@@ -272,11 +281,11 @@ const tick=ok=>`<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 4C26 3 
 function vWelcome(){const m=S.me,g=S.group,p=person(m.id),n=Number(p.wishes),voted=S.themes.some(t=>t.mine);
   const it=(ok,t,x,v)=>`<button class="${ok?'ok':''}" data-a="tab" data-v="${v}">${tick(ok)}<span><b>${t}</b><small>${x}</small></span><em>${ok?'Edit':'Start'}</em></button>`;
   return `<h2>Welcome, ${esc(m.name)}!</h2><p class="soft" style="margin-top:6px">Names aren’t drawn yet. Get these ready while you wait.</p><div class="todo">
-  ${it(n>0,'Add my wishlist',n?`${n} ${n===1?'wish':'wishes'} so far${n<3?', try for three':''}`:'So your mommy knows what to get','list')}
+  ${it(n>0,'Add my wishlist',n?`${n} ${n===1?'wish':'wishes'} so far${n<3?', try for three':''}`:'So your Santa knows what to get','list')}
   ${it(!!(p.likes||p.sizes||p.avoid),'Tell us about you','Sizes, things you love, allergies','list')}
   ${g.voting?it(voted,'Vote for the theme',voted?'You can still change your vote':'One tap and you’re done','theme'):''}
   <div>${tick(0)}<span><b>Choose your baby</b><small>Opens once the organizer draws names</small></span></div></div>`}
-const nudge=()=>Number(person(S.me.id).wishes)?'':'<div class="nudge"><b>Your wishlist is empty. Help your mommy out!</b><button class="btn" data-a="tab" data-v="list">Add my wishlist</button></div>';
+const nudge=()=>Number(person(S.me.id).wishes)?'':'<div class="nudge"><b>Your wishlist is empty. Help your Santa out!</b><button class="btn" data-a="tab" data-v="list">Add my wishlist</button></div>';
 function vBaby(){const m=S.me,g=S.group;
   if(g.revealed)return `<section><h2>The big reveal</h2><p class="soft" style="margin-top:6px">Who gave to whom.</p><ul class="l pairs">${S.pairs.map(x=>`<li>${gift(idx(x.giver))}<div><b>${esc(person(x.giver).name)}</b> gave to <b>${esc(person(x.baby).name)}</b></div></li>`).join('')}</ul></section>`;
   if(!g.drawn)return vWelcome();
@@ -285,7 +294,7 @@ function vBaby(){const m=S.me,g=S.group;
   const b=person(m.baby),w=wishes(b.id);
   return `${nudge()}<div class="baby">${wreath(idx(b.id))}<div><p>Your baby is</p><div class="big">${esc(b.name)}</div><div class="seg" role="group" aria-label="Gift status">${[['none','Still looking'],['bought','Bought'],['wrapped','Wrapped']].map(([v,l])=>`<button data-a="gift" data-v="${v}" aria-pressed="${m.gift===v}">${l}</button>`).join('')}</div></div></div>
   <div class="two"><section><h2>${esc(b.name)}’s wishlist</h2>${w||'<p style="margin-top:12px">Nothing here yet. Ask them a question instead.</p>'}</section>
-  <div>${about(b)?`<section style="margin-bottom:34px"><h2 style="margin-bottom:14px">Good to know</h2>${about(b)}</section>`:''}<section><h2>Ask your baby</h2><p class="soft" style="margin-top:6px">They see “Your mommy”, never your name.</p>${chat(S.to_baby,'baby','Ask about size, color, anything')}</section></div></div>`}
+  <div>${about(b)?`<section style="margin-bottom:34px"><h2 style="margin-bottom:14px">Good to know</h2>${about(b)}</section>`:''}<section><h2>Ask your baby</h2><p class="soft" style="margin-top:6px">They see “Your Secret Santa”, never your name.</p>${chat(S.to_baby,'baby','Ask about size, color, anything')}</section></div></div>`}
 const IDEAS=['Something cozy','Something handmade','Something red','Something edible','Something local','Starts with your baby’s first letter','Desk upgrade','Self-care'];
 const total=()=>S.themes.reduce((n,t)=>n+Number(t.votes),0),most=()=>Math.max(1,...S.themes.map(t=>Number(t.votes)));
 const nv=n=>Number(n)===1?'1 vote':Number(n)+' votes';
@@ -298,7 +307,7 @@ function vThemeAdmin(){const g=S.group,left=IDEAS.filter(x=>!S.themes.some(t=>t.
   return `<section><h2>Theme vote</h2><p class="soft" style="margin-top:6px">${total()} of ${S.people.length} voted. Choosing a theme closes the vote.</p><div class="vote">${[...S.themes].sort((a,b)=>b.votes-a.votes).map(t=>`<div class="vo"><div class="vb">${fill(t)}</div><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn alt" data-a="pick" data-v="${esc(t.id)}">Choose</button><button class="lnk" data-a="tdel" data-v="${esc(t.id)}" aria-label="Remove ${esc(t.title)}">Remove</button></div></div>`).join('')}</div>
   <form class="send" data-f="theme" data-v="admin" style="max-width:640px"><input name="title" maxlength="60" required autocomplete="off" placeholder="Add a theme" aria-label="Add a theme"><button class="btn">Add theme</button></form>${left.length?`<div class="ideas">${left.map(x=>`<button data-a="idea" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}<button class="lnk" style="margin-top:12px" data-a="voting" data-v="0">Close the vote without a theme</button></section>`}
 function vList(){const m=S.me,p=person(m.id);return `<div class="two" style="margin-top:0"><section><div class="row" style="justify-content:space-between"><h2>My wishlist</h2><button class="btn" data-a="wish">Add a wish</button></div>${wishes(m.id,1)||'<p style="margin-top:14px">No wishes yet. Three or more makes it easier for your mommy.</p>'}
-  ${S.group.drawn?`<section style="margin-top:40px"><h2>Chat with your mommy</h2><p class="soft" style="margin-top:6px">Someone in the group is buying for you. No peeking at who.</p>${chat(S.to_mommy,'mommy','Reply to your mommy')}</section>`:''}</section>
+  ${S.group.drawn?`<section style="margin-top:40px"><div class="withsanta">${santaFace}<div><h2>Chat with your Santa</h2><p class="soft" style="margin-top:6px">Someone in the group is buying for you. No peeking at who.</p></div></div>${chat(S.to_mommy,'mommy','Reply to your Santa')}</section>`:''}</section>
   <section style="margin-top:0"><h2 style="margin-bottom:14px">About me</h2><form data-f="about"><label>I love<input name="likes" maxlength="300" value="${esc(p.likes)}" placeholder="Coffee, plants, K-drama"></label><label>My sizes<input name="sizes" maxlength="200" value="${esc(p.sizes)}" placeholder="Shirt M, shoes 8"></label><label>Please don’t give me<input name="avoid" maxlength="300" value="${esc(p.avoid)}" placeholder="Allergies, things I have too many of"></label><button class="btn">Save about me</button></form></section></div>`}
 function vAll(){return `<h2>Everyone’s wishlists</h2><div class="ppl" style="margin-top:16px">${S.people.map(p=>`<details><summary>${esc(p.name)}<span class="soft" style="font-weight:500">${p.wishes===1?'1 wish':p.wishes+' wishes'}</span></summary>${about(p)}${wishes(p.id)||(about(p)?'':'<p class="soft" style="padding-bottom:12px">Nothing added yet.</p>')}</details>`).join('')}</div>`}
 const bar=(l,n,t)=>`<div class="bar"><span>${l}</span><i><b style="width:${t?n/t*100:0}%"></b></i><span>${n} of ${t}</span></div>`;
@@ -314,7 +323,7 @@ function vAdmin(){const g=S.group,P=S.people,t=P.length,c=f=>P.filter(f).length;
   <section><button class="lnk" data-a="gdel">${confirmKey==='gdel'?'Tap again: deletes everyone’s wishes and chats too':'Delete this exchange'}</button></section>`}
 const status=g=>g.revealed?['Revealed',1]:g.date&&days(g.date)<0?['Finished',1]:g.voting?['Theme vote open',0]:g.drawn?['Names drawn',1]:g.people<3?['Add people',0]:['Ready to draw',0];
 const signForm=`<form data-f="hlogin"><label>Organizer name<input name="name" required maxlength="40" autocomplete="username"></label><label>Password<input name="pass" type="password" required autocomplete="current-password"></label><div class="err" role="alert"></div><div><button class="btn">Sign in</button></div></form>`;
-function vHome(){document.title='Kris Kringle';$('title').textContent=H?'Your exchanges':'Kris Kringle';$('facts').innerHTML='';$('back').hidden=true;$('nav').hidden=true;
+function vHome(){document.title='Secret Santa';$('title').textContent=H?'Your exchanges':'Secret Santa';$('facts').innerHTML='';$('back').hidden=true;$('nav').hidden=true;
   $('tnote').textContent=H?'':'Draw names, vote on a theme and share wishlists, for any group.';
   $('foot').innerHTML=H?`Organizer: ${esc(H.name)} <button class="lnk" data-a="hout">Sign out</button>`:'';
   const joined=mine().filter(x=>!H||!H.groups.some(g=>g.code===x.code)),J=joined.length?`<section><h2>${H?'Exchanges you joined':'Your exchanges'}</h2><div class="ex">${joined.map((x,i)=>`<button class="card" data-a="go" data-v="${esc(x.code)}">${gift(i+3)}<div><div class="big">${esc(x.title)}</div></div></button>`).join('')}</div></section>`:'';
@@ -337,8 +346,8 @@ const GUIDE={
  ['Tap your name','Everyone has a present. Find yours and tap it. Not there yet? Tap Add my name.',()=>gift(1)],
  ['Make a 4-number PIN','It keeps your secrets safe on a shared link. Forgot it? Your organizer can reset it.',()=>'<div class="dots"><i></i><i></i><i></i><i></i></div>'],
  ['Add your wishlist','Put three or more wishes, with sizes and links. If there’s a theme vote, pick your favorite too.',()=>'<div class="in"><div>Coffee beans<span class="star">Top wish</span></div><div>Linen shirt, size M</div><div>Dinner for two</div></div>'],
- ['Choose your baby','Once names are drawn, open any present. Your baby is the person you give to. Your mommy is the one giving to you.',()=>gift(2,1)],
- ['Ask in secret','Not sure what to get? Message your baby. They only see “Your mommy”.',()=>'<div class="in"><div class="msg me">Gold or silver?</div><div class="msg">Gold, always!</div></div>'],
+ ['Choose your baby','Once names are drawn, open any present. Your baby is the person you give to. Your Secret Santa is the one giving to you.',()=>gift(2,1)],
+ ['Ask in secret','Not sure what to get? Message your baby. They only see “Your Secret Santa”.',()=>'<div class="in"><div class="msg me">Gold or silver?</div><div class="msg">Gold, always!</div></div>'],
  ['Bring it to the party','Mark your gift as wrapped. On the day, the organizer starts the big reveal.',()=>`<div class="tri">${gift(0)}<span>gave to</span>${gift(5)}</div>`]]],
  org:['Organizing',[
  ['Create an exchange','Tap New exchange. Make one for each group: office, barkada, cousins.',()=>`<div class="tri">${gift(0)}${gift(1)}${gift(2)}</div>`],

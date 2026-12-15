@@ -1,4 +1,4 @@
--- Kris Kringle: paste all of this into Supabase > SQL Editor > New query > Run.
+-- Secret Santa: paste all of this into Supabase > SQL Editor > New query > Run.
 -- Only adds new kk_ tables and functions. Safe to run again.
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
