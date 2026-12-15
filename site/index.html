@@ -121,6 +121,8 @@ dialog{border:0;border-radius:22px;padding:28px;width:min(450px,calc(100vw - 28p
 button.vb{cursor:pointer}.vb i{position:absolute;z-index:-1;inset:0 auto 0 0;background:var(--fill)}.vb span{position:relative;overflow-wrap:anywhere}.vb span:last-child{flex:none}
 .vb[aria-pressed=true]{outline:3px solid var(--mark);outline-offset:-3px}.vb[aria-pressed=true] span:last-child::before{content:"Your vote, ";font-weight:400}
 .withsanta{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center}.withsanta img{width:72px;height:72px;display:block}
+.gw{display:block;position:relative}.gift .face{position:absolute;left:49.2%;width:41%;height:auto;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;object-fit:cover;border:3px solid var(--panel);box-shadow:0 2px 7px #1d0d0840}.gift:hover .face{transform:translate(-50%,-6px)}
+.pb{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.pb img{width:64px;height:64px;object-fit:cover;border-radius:50%}.pb .btn{display:inline-grid;place-items:center;position:relative}.pb input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}.pb .btn:focus-within{outline:2px solid var(--mark);outline-offset:3px}
 .pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.pw button{min-width:74px;border:2px solid light-dark(#b99b7d,#80604d);border-radius:12px 15px 11px 16px;background:none;font-weight:700;cursor:pointer}
 .code{font:700 clamp(22px,6.4vw,29px)/1.3 Nunito,monospace;letter-spacing:.06em;text-align:center;background:var(--fill);border-radius:var(--hand);padding:18px 8px;margin:16px 0;user-select:all}
 .todo{display:grid;gap:12px;margin-top:22px;max-width:620px}.todo button,.todo div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:68px;padding:11px 18px;text-align:left;border:2px solid var(--line);border-radius:var(--hand);background:var(--panel)}
@@ -167,10 +169,11 @@ const demo={
  join:a=>{const x=X(a.p_code),n=a.p_name.trim();if(x.p.some(p=>p.name.toLowerCase()===n.toLowerCase()))fail(n+' is already on the list. If that is you, tap that present. If not, add a last initial.');const id='p'+D.k++;x.p.push({id,name:n,house:'',likes:'',sizes:'',avoid:'',gift:'none',joined:true,self_added:true});return tok({code:a.p_code,id})},self_join:a=>{X(a.p_code).g.self_join=a.p_on},
  login:a=>{if(!/^\d{4}$/.test(a.p_pin))return{error:'The PIN is 4 numbers.'};X(a.p_code).p.find(p=>p.id===a.p_person).joined=true;return tok({code:a.p_code,id:a.p_person})},
  state:a=>{const x=X(a.p_code),v=D.s[a.p_token],m=v&&v.code===a.p_code?x.p.find(p=>p.id===v.id):null,ad=!!(D.s[a.p_admin]||{}).host,mum=m&&x.g.drawn&&x.p.find(p=>p.baby===m.id);
-  return{group:{...x.g},people:x.p.map(p=>({id:p.id,name:p.name,joined:p.joined,wishes:x.w.filter(w=>w.person===p.id).length,...(m?{likes:p.likes,sizes:p.sizes,avoid:p.avoid}:{}),...(ad?{house:p.house,self_added:p.self_added,opened:p.opened,gift:p.gift}:{})})),
+  return{group:{...x.g},people:x.p.map(p=>({id:p.id,name:p.name,joined:p.joined,face:p.face||null,wishes:x.w.filter(w=>w.person===p.id).length,...(m?{likes:p.likes,sizes:p.sizes,avoid:p.avoid}:{}),...(ad?{house:p.house,self_added:p.self_added,opened:p.opened,gift:p.gift}:{})})),
   me:m?{id:m.id,name:m.name,opened:m.opened,gift:m.gift,baby:m.opened?m.baby:null}:null,wishes:m?[...x.w].sort((a,b)=>b.top-a.top):[],
   to_baby:m&&m.opened?x.n.filter(n=>n.g===m.id).map(n=>({mine:n.m,body:n.body})):[],to_mommy:mum?x.n.filter(n=>n.g===mum.id).map(n=>({mine:!n.m,body:n.body})):[],
   pairs:x.g.revealed&&(m||ad)?x.p.map(p=>({giver:p.id,baby:p.baby})):[],themes:m||ad?x.t.map(t=>({id:t.id,title:t.title,votes:t.by.length,mine:!!m&&t.by.includes(m.id)})):[],admin:ad}},
+ face_save:a=>{const x=X(code),p=a.p_id?x.p.find(p=>p.id===a.p_id):sess(token()).m;p.data=a.p_pic;p.face=a.p_pic?Date.now():null;fresh=demo.state({p_code:code,p_token:token(),p_admin:admin()})},faces_get:a=>Object.fromEntries(X(a.p_code).p.filter(p=>a.p_ids.includes(p.id)&&p.face).map(p=>[p.id,p.data])),
  me_save:a=>{Object.assign(sess(a.p_token).m,{likes:a.p_likes,sizes:a.p_sizes,avoid:a.p_avoid})},
  wish_save:a=>{const{x,m}=sess(a.p_token),v={title:a.p_title,link:a.p_link,note:a.p_note,top:a.p_top};a.p_id?Object.assign(x.w.find(w=>w.id===a.p_id),v):x.w.push({id:'w'+D.k++,person:m.id,...v})},
  wish_del:a=>{const{x}=sess(a.p_token);x.w=x.w.filter(w=>w.id!==a.p_id)},
@@ -189,7 +192,7 @@ const demo={
  vote:a=>{const{x,m}=sess(a.p_token);x.t.forEach(t=>{t.by=t.by.filter(i=>i!==m.id);if(t.id===a.p_id)t.by.push(m.id)})}};
 
 /* ---------- connection ---------- */
-const ONE=new Set('vote gift note open me_save wish_save wish_del theme_add theme_del theme_pick voting self_join group_save person_save people_add person_del pin_reset draw undraw reveal'.split(' '));
+const ONE=new Set('face_save vote gift note open me_save wish_save wish_del theme_add theme_del theme_pick voting self_join group_save person_save people_add person_del pin_reset draw undraw reveal'.split(' '));
 let fresh=null,lastLoad=0;
 async function api(name,args={}){
   if(!DEMO&&ONE.has(name)){const r=await call('act',{p_do:name,p_args:args,p_code:code,p_token:token()||null,p_admin:admin()||null});fresh=r.state;return r.result}
@@ -210,7 +213,7 @@ const mine=()=>{if(DEMO)return mem.mine||[];try{const a=JSON.parse(store.get('kk
 const setMine=a=>{DEMO?mem.mine=a:store.set('kk-mine',a.length?JSON.stringify(a):null)};
 async function load(){const c=code;
   if(!c){S=null;H=null;if(admin())try{H=await api('host_list',{p_admin:admin()})}catch(e){if(/sign in/.test(e.message))setHost(null);else throw e}if(!code)render();return}
-  lastLoad=Date.now();const got=fresh;fresh=null;const s=got||await api('state',{p_code:c,p_token:token()||null,p_admin:admin()||null});if(c!==code)return;S=s;
+  lastLoad=Date.now();const got=fresh;fresh=null;const s=got||await api('state',{p_code:c,p_token:token()||null,p_admin:admin()||null});if(c!==code)return;S=s;S.people.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
   if(S.me)setMine([{code:c,title:S.group.title},...mine().filter(x=>x.code!==c)].slice(0,30));render()}
 const boot=()=>load().then(()=>firstGuide()).catch(e=>{$('nav').hidden=true;$('back').hidden=false;$('main').innerHTML=`<h2>Couldn’t open this</h2><p style="margin-top:10px">${esc(e.message)}</p>`});
 function go(c){code=c;S=null;tab=c&&H&&H.groups.some(g=>g.code===c)?'admin':'';opening=null;confirmKey=null;if(!DEMO)history.pushState(null,'',c?'?g='+encodeURIComponent(c):location.pathname);scrollTo(0,0);return load()}
@@ -240,18 +243,29 @@ function head(){const g=S.group;$('title').textContent=g.title;document.title=g.
   const f=[['When',g.date&&nice(g.date)+(g.time?', '+g.time:'')],['Countdown',left===null||left<0?'':left===0?'Today!':left===1?'1 day to go':left+' days to go'],['Where',g.place],['Budget',g.budget],['Theme',g.voting?'Voting now':g.theme]].filter(x=>x[1]);
   $('facts').innerHTML=f.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');$('tnote').textContent=g.note||''}
 const wishes=(id,mine)=>{const w=S.wishes.filter(x=>x.person===id);return w.length?`<ul class="l">${w.map(x=>`<li><div><div class="wt">${/^https?:\/\//i.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`:esc(x.title)}${x.top?'<span class="star">Top wish</span>':''}</div>${x.note?`<div class="soft">${esc(x.note)}</div>`:''}</div>${mine?`<button class="lnk" data-a="wish" data-v="${esc(x.id)}">Edit</button>`:''}</li>`).join('')}</ul>`:''};
+/* faces: 144px and a few KB each, fetched together once, only for the name screen */
+const FACE=new Map(),fk=p=>p.id+':'+p.face;
+const face=(p,i)=>p.face&&FACE.has(fk(p))?`<img class="face" src="${esc(FACE.get(fk(p)))}" alt="" style="bottom:${((19+[64,78,54,70][i%4])/1.3).toFixed(1)}%">`:'';
+let faceBusy=false;
+async function faces(ids){const c=code,need=S.people.filter(p=>p.face&&!FACE.has(fk(p))&&(!ids||ids.includes(p.id)));if(!need.length||faceBusy)return;faceBusy=true;
+  try{const r=await api('faces_get',{p_code:c,p_ids:need.map(p=>p.id)});if(c!==code)return;for(const p of need)FACE.set(fk(p),/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r[p.id])?r[p.id]:'data:,');
+    if(ids){const b=$('fbx');if(b&&pend===undefined)b.innerHTML=faceBox(FACE.get(fk(person(ids[0]))))}else if(!typing())render()}catch(_){}finally{faceBusy=false}}
+const crop=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),m=new Image;m.onerror=()=>{URL.revokeObjectURL(u);no(Error('That photo did not open. Try a JPG or a screenshot.'))};
+  m.onload=()=>{const w=m.naturalWidth,h=m.naturalHeight,z=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=144;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,144,144);x.imageSmoothingQuality='high';x.drawImage(m,(w-z)/2,(h-z)*.35,z,z,0,0,144,144);URL.revokeObjectURL(u);let d='';for(const q of[.78,.6,.4]){d=c.toDataURL('image/jpeg',q);if(d.length<16000)break}ok(d)};m.src=u});
+let pend;
+const faceBox=src=>`<div class="pb">${src?`<img src="${esc(src)}" alt="Photo">`:''}<label class="btn alt">${src?'Change photo':'Add a photo'}<input type="file" accept="image/*" id="pf"></label>${src?'<button type="button" class="lnk" data-a="noface">Remove</button>':''}</div>`;
 const about=p=>{const r=[['Loves',p.likes],['Sizes',p.sizes],['Please don’t give',p.avoid]].filter(x=>x[1]);return r.length?`<dl class="about">${r.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''};
 const chat=(list,to,ph)=>`<div class="chat">${list.map(m=>`<div class="msg ${m.mine?'me':''}">${esc(m.body)}</div>`).join('')}</div><form class="send" data-f="note" data-v="${to}"><input name="body" maxlength="300" required autocomplete="off" placeholder="${ph}" aria-label="${ph}"><button class="btn">Send</button></form>`;
 
 const blank=`<svg viewBox="0 0 120 130" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#cray)"><path d="M16 74C46 72 80 75 104 73L103 121C103 124 101 125 98 125C70 123 46 126 20 124C17 124 16 122 16 119zM11 60C11 57 12 56 15 56C46 58 78 55 106 57C110 57 111 59 110 62L109 71C80 74 40 72 12 73z" stroke-dasharray="7 8"/><path d="M60 86V112M47 99H73" stroke="var(--act)" stroke-width="6"/></g></svg>`;
 function vPick(){const can=S.group.self_join&&!S.group.drawn;return `<h2>Who are you?</h2><p class="soft" style="margin-top:6px">${S.people.length?'Tap the present with your name on it.':'Be the first to join.'}</p>
-  ${S.people.length||can?`<div class="pile">${S.people.map((p,i)=>`<button class="gift" data-a="who" data-v="${esc(p.id)}">${gift(i)}<span class="tag">${esc(p.name)}<small>${p.joined?'Has a PIN':'First time here'}</small></span></button>`).join('')}${can?`<button class="gift" data-a="addme">${blank}<span class="tag">Add my name<small>Not on the list yet</small></span></button>`:''}</div>`:'<p style="margin-top:18px">No names yet. The organizer adds everyone first.</p>'}${S.people.length&&!can?'<p class="soft" style="margin-top:34px">Don’t see your name? Ask your organizer to add you, then open this link again.</p>':''}`}
+  ${S.people.length||can?`<div class="pile">${S.people.map((p,i)=>`<button class="gift" data-a="who" data-v="${esc(p.id)}"><span class="gw">${gift(i)}${face(p,i)}</span><span class="tag">${esc(p.name)}<small>${p.joined?'Has a PIN':'First time here'}</small></span></button>`).join('')}${can?`<button class="gift" data-a="addme">${blank}<span class="tag">Add my name<small>Not on the list yet</small></span></button>`:''}</div>`:'<p style="margin-top:18px">No names yet. The organizer adds everyone first.</p>'}${S.people.length&&!can?'<p class="soft" style="margin-top:34px">Don’t see your name? Ask your organizer to add you, then open this link again.</p>':''}`}
 const tick=ok=>`<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 4C26 3 31 10 30 18C29 27 22 31 15 30C7 29 3 22 4 15C5 8 10 5 17 4z"/>${ok?'<path d="M10 18L15 23L25 11"/>':''}</svg>`;
 function vWelcome(){const m=S.me,g=S.group,p=person(m.id),n=Number(p.wishes),voted=S.themes.some(t=>t.mine);
   const it=(ok,t,x,v)=>`<button class="${ok?'ok':''}" data-a="tab" data-v="${v}">${tick(ok)}<span><b>${t}</b><small>${x}</small></span><em>${ok?'Edit':'Start'}</em></button>`;
   return `<h2>Welcome, ${esc(m.name)}!</h2><p class="soft" style="margin-top:6px">Names aren’t drawn yet. Get these ready while you wait.</p><div class="todo">
   ${it(n>0,'Add my wishlist',n?`${n} ${n===1?'wish':'wishes'} so far${n<3?', try for three':''}`:'So your Santa knows what to get','list')}
-  ${it(!!(p.likes||p.sizes||p.avoid),'Tell us about you','Sizes, things you love, allergies','list')}
+  ${it(!!(p.likes||p.sizes||p.avoid),'Tell us about you','A photo, your sizes, things you love','list')}
   ${g.voting?it(voted,'Vote for the theme',voted?'You can still change your vote':'One tap and you’re done','theme'):''}
   <div>${tick(0)}<span><b>Choose your baby</b><small>Opens once the organizer draws names</small></span></div></div>`}
 const nudge=()=>Number(person(S.me.id).wishes)?'':'<div class="nudge"><b>Your wishlist is empty. Help your Santa out!</b><button class="btn" data-a="tab" data-v="list">Add my wishlist</button></div>';
@@ -277,7 +291,7 @@ function vThemeAdmin(){const g=S.group,left=IDEAS.filter(x=>!S.themes.some(t=>t.
   <form class="send" data-f="theme" data-v="admin" style="max-width:640px"><input name="title" maxlength="60" required autocomplete="off" placeholder="Add a theme" aria-label="Add a theme"><button class="btn">Add theme</button></form>${left.length?`<div class="ideas">${left.map(x=>`<button data-a="idea" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}<button class="lnk" style="margin-top:12px" data-a="voting" data-v="0">Close the vote without a theme</button></section>`}
 function vList(){const m=S.me,p=person(m.id);return `<div class="two" style="margin-top:0"><section><div class="row" style="justify-content:space-between"><h2>My wishlist</h2><button class="btn" data-a="wish">Add a wish</button></div>${wishes(m.id,1)||'<p style="margin-top:14px">No wishes yet. Three or more makes it easier for your mommy.</p>'}
   ${S.group.drawn?`<section style="margin-top:40px"><div class="withsanta"><img src="art/santa.webp" alt="" width="72" height="72"><div><h2>Chat with your Santa</h2><p class="soft" style="margin-top:6px">Someone in the group is buying for you. No peeking at who.</p></div></div>${chat(S.to_mommy,'mommy','Reply to your Santa')}</section>`:''}</section>
-  <section style="margin-top:0"><h2 style="margin-bottom:14px">About me</h2><form data-f="about"><label>I love<input name="likes" maxlength="300" value="${esc(p.likes)}" placeholder="Coffee, plants, K-drama"></label><label>My sizes<input name="sizes" maxlength="200" value="${esc(p.sizes)}" placeholder="Shirt M, shoes 8"></label><label>Please don’t give me<input name="avoid" maxlength="300" value="${esc(p.avoid)}" placeholder="Allergies, things I have too many of"></label><button class="btn">Save about me</button></form></section></div>`}
+  <section style="margin-top:0"><h2 style="margin-bottom:14px">About me</h2><div id="fbx" style="margin-bottom:8px">${faceBox(p.face?FACE.get(fk(p)):'')}</div><p class="soft" style="font-size:15px;margin-bottom:18px">A small photo for your present on the “Who are you?” page. Anyone with the link can see it.</p><form data-f="about"><label>I love<input name="likes" maxlength="300" value="${esc(p.likes)}" placeholder="Coffee, plants, K-drama"></label><label>My sizes<input name="sizes" maxlength="200" value="${esc(p.sizes)}" placeholder="Shirt M, shoes 8"></label><label>Please don’t give me<input name="avoid" maxlength="300" value="${esc(p.avoid)}" placeholder="Allergies, things I have too many of"></label><button class="btn">Save about me</button></form></section></div>`}
 function vAll(){return `<h2>Everyone’s wishlists</h2><div class="ppl" style="margin-top:16px">${S.people.map(p=>`<details><summary>${esc(p.name)}<span class="soft" style="font-weight:500">${p.wishes===1?'1 wish':p.wishes+' wishes'}</span></summary>${about(p)}${wishes(p.id)||(about(p)?'':'<p class="soft" style="padding-bottom:12px">Nothing added yet.</p>')}</details>`).join('')}</div>`}
 const bar=(l,n,t)=>`<div class="bar"><span>${l}</span><i><b style="width:${t?n/t*100:0}%"></b></i><span>${n} of ${t}</span></div>`;
 function vAdmin(){const g=S.group,P=S.people,t=P.length,c=f=>P.filter(f).length;
@@ -308,6 +322,7 @@ function render(){if(!S)return vHome();head();
   $('main').innerHTML=!t.length||tab==='pick'?vPick():{baby:vBaby,list:vList,all:vAll,theme:vTheme,admin:vAdmin}[tab]();
   $('foot').innerHTML=[S.me?`Signed in as ${esc(S.me.name)} <button class="lnk" data-a="out">Switch person</button>`:'',S.admin?'':'<button class="lnk" data-a="adin">I’m the organizer</button>'].join(' ');
   {const c=$('tabs').querySelector('[aria-current]');if(c)$('tabs').scrollLeft=c.offsetLeft-60}
+  if(tab==='pick'||!t.length)faces();else if(tab==='list')faces([S.me.id]);
   document.querySelectorAll('.chat').forEach(c=>c.scrollTop=c.scrollHeight)}
 
 /* ---------- guide ---------- */
@@ -344,6 +359,9 @@ let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTi
 const dlg=$('dlg'),show=h=>{dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
 const foot=l=>`<div class="err" role="alert"></div><div class="row"><button class="btn">${l}</button><button type="button" class="btn alt" data-a="close">Cancel</button></div>`;
 const codeCard=(c,msg)=>show(`<h2>Save your recovery code</h2><p style="margin-top:6px">${msg} If you ever forget your password, this code lets you set a new one.</p><div class="code">${esc(c)}</div><p class="soft">We can’t show it again. Screenshot it or keep it in your notes.</p><div class="row" style="margin-top:18px"><button class="btn" data-a="copycode" data-v="${esc(c)}">Copy code</button><button class="btn alt" data-a="savedcode">I saved it</button></div>`);
+/* the photo saves as soon as it is picked; dlg = organizer editing someone */
+const setFace=async d=>{const who=dlg.open?$('fbx').closest('dialog')&&dlg.querySelector('#fbx').dataset.p:null,id=who||S.me.id;await api('face_save',{p_id:who||null,p_pic:d});const p=fresh&&fresh.people.find(x=>x.id===id);if(d&&p&&p.face)FACE.set(fk(p),d);
+  if(who){dlg.querySelector('#fbx').innerHTML=faceBox(d);const f=fresh;fresh=null;if(f){f.people.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));S=f}}else await load();toast(d?'Photo saved':'Photo removed')};
 const T=()=>({p_token:token()}),A=()=>({p_admin:admin(),p_code:code});
 const sure=k=>{if(confirmKey===k){confirmKey=null;return true}confirmKey=k;render();setTimeout(()=>{if(confirmKey===k){confirmKey=null;if(!typing())render()}},5000);return false};
 const typing=()=>dlg.open||/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
@@ -370,7 +388,8 @@ const acts={
  gift:async v=>{await api('gift',{...T(),p_gift:v});await load()},
  wish:v=>{const w=S.wishes.find(x=>x.id===v)||{};show(`<form data-f="wish" data-v="${esc(v||'')}"><h2>${v?'Edit wish':'Add a wish'}</h2><label>What would you like?<input name="title" required maxlength="90" value="${esc(w.title)}"></label><label>Size, color or price<input name="note" maxlength="160" value="${esc(w.note)}"></label><label>Link (optional)<input name="link" type="url" maxlength="600" value="${esc(w.link)}" placeholder="https://"></label><label class="chk"><input type="checkbox" name="top" ${w.top?'checked':''}>This is my top wish</label>${foot('Save wish')}${v?`<button type="button" class="lnk" data-a="wishdel" data-v="${esc(v)}">Remove this wish</button>`:''}</form>`)},
  wishdel:async v=>{await api('wish_del',{...T(),p_id:v});dlg.close();await load();toast('Wish removed')},
- person:v=>{const p=person(v);show(`<form data-f="person" data-v="${esc(v)}"><h2>${esc(p.name)}</h2><label>Name<input name="name" required maxlength="40" value="${esc(p.name)}"></label><label>Household or team<input name="house" maxlength="40" value="${esc(p.house)}"><small>Changes apply to the next draw.</small></label>${foot('Save')}<div class="row">${p.joined?`<button type="button" class="lnk" data-a="pin" data-v="${esc(v)}">Reset PIN</button>`:''}${S.group.drawn?'':`<button type="button" class="lnk" data-a="pdel" data-v="${esc(v)}">Remove from the list</button>`}</div></form>`)},
+ noface:()=>setFace(''),
+ person:v=>{const p=person(v);pend=undefined;faces([v]);show(`<form data-f="person" data-v="${esc(v)}"><h2>${esc(p.name)}</h2><label>Name<input name="name" required maxlength="40" value="${esc(p.name)}"></label><label>Household or team<input name="house" maxlength="40" value="${esc(p.house)}"><small>Changes apply to the next draw.</small></label><div id="fbx" data-p="${esc(v)}">${faceBox(p.face?FACE.get(fk(p)):'')}</div>${foot('Save')}<div class="row">${p.joined?`<button type="button" class="lnk" data-a="pin" data-v="${esc(v)}">Reset PIN</button>`:''}${S.group.drawn?'':`<button type="button" class="lnk" data-a="pdel" data-v="${esc(v)}">Remove from the list</button>`}</div></form>`)},
  pin:async v=>{await api('pin_reset',{...A(),p_id:v});dlg.close();await load();toast('PIN reset. They make a new one next time.')},
  pdel:async(v,b)=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}await api('person_del',{...A(),p_id:v});dlg.close();await load();toast('Removed')},
  draw:async()=>{await api('draw',A());await load();toast('Names are drawn. Send the link!')},
@@ -396,6 +415,7 @@ const forms={
  group:async f=>{await api('group_save',{...A(),p_title:f.title,p_date:f.date||null,p_time:f.time,p_place:f.place,p_budget:f.budget,p_theme:f.theme??S.group.theme,p_note:f.note});await load();toast('Details saved')}};
 const run=async(fn,el,box)=>{if(el&&el.disabled)return;if(el)el.disabled=true;const bt=setTimeout(()=>document.documentElement.classList.add('busy'),150);if(box)box.textContent='';try{await fn()}catch(e){box?box.textContent=e.message:toast(e.message)}finally{clearTimeout(bt);document.documentElement.classList.remove('busy');if(el)el.disabled=false}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)run(()=>acts[b.dataset.a](b.dataset.v,b),b,dlg.contains(b)?dlg.querySelector('.err'):null)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='pf'||!t.files[0])return;const er=dlg.open?dlg.querySelector('.err'):null;run(async()=>setFace(await crop(t.files[0])),t,er)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(()=>forms[f.dataset.f](Object.fromEntries(new FormData(f)),f.dataset.v),f.querySelector('.btn'),f.querySelector('.err'))});
 addEventListener('focus',()=>{if(!DEMO&&Date.now()-lastLoad>6e4&&!typing()&&!opening&&tab!=='admin'&&S)load().catch(()=>{})});
 $('demo').hidden=!DEMO;

@@ -43,6 +43,9 @@ create table if not exists public.kk_themes(
 create table if not exists public.kk_votes(
   person_id uuid primary key references public.kk_people on delete cascade, theme_id uuid not null references public.kk_themes on delete cascade);
 
+-- One tiny face photo per person (kept apart so everything else stays light)
+create table if not exists public.kk_faces(person_id uuid primary key references public.kk_people on delete cascade, data text not null, at timestamptz not null default clock_timestamp());
+
 -- Indexes: keep lookups quick however many groups there are.
 create index if not exists kk_i_people on public.kk_people(group_id);
 create index if not exists kk_i_baby on public.kk_people(baby_id);
@@ -66,9 +69,10 @@ alter table public.kk_wishes enable row level security;
 alter table public.kk_notes enable row level security;
 alter table public.kk_sessions enable row level security;
 alter table public.kk_hosts enable row level security;
+alter table public.kk_faces enable row level security;
 alter table public.kk_themes enable row level security;
 alter table public.kk_votes enable row level security;
-revoke all on public.kk_groups, public.kk_people, public.kk_wishes, public.kk_notes, public.kk_sessions, public.kk_hosts, public.kk_themes, public.kk_votes from anon, authenticated;
+revoke all on public.kk_groups, public.kk_people, public.kk_wishes, public.kk_notes, public.kk_sessions, public.kk_hosts, public.kk_themes, public.kk_votes, public.kk_faces from anon, authenticated;
 
 create or replace function public.kk__me(p_token uuid) returns public.kk_people language plpgsql security definer set search_path=public,extensions as $$
 declare r public.kk_people; begin
@@ -219,7 +223,7 @@ declare g kk_groups; m kk_people; a boolean; begin
   a := exists(select 1 from kk_sessions where token=p_admin and host_id=g.host_id);
   return json_build_object(
     'group',json_build_object('title',g.title,'date',g.party_date,'time',g.party_time,'place',g.place,'budget',g.budget,'theme',g.theme,'voting',g.voting,'self_join',g.self_join,'note',g.note,'drawn',g.drawn,'revealed',g.revealed),
-    'people',(select coalesce(json_agg(json_build_object('id',p.id,'name',p.name,'joined',p.pin_hash is not null,
+    'people',(select coalesce(json_agg(json_build_object('id',p.id,'name',p.name,'joined',p.pin_hash is not null,'face',(select floor(extract(epoch from f.at)*1000) from kk_faces f where f.person_id=p.id),
         'wishes',(select count(*) from kk_wishes w where w.person_id=p.id),
         'likes',case when m.id is not null then p.likes end,'sizes',case when m.id is not null then p.sizes end,'avoid',case when m.id is not null then p.avoid end,
         'house',case when a then p.house end,'self_added',case when a then p.self_added end,'opened',case when a then p.opened end,'gift',case when a then p.gift end) order by p.created_at),'[]') from kk_people p where p.group_id=g.id),
@@ -235,6 +239,16 @@ declare g kk_groups; m kk_people; a boolean; begin
 create or replace function public.kk_me_save(p_token uuid, p_likes text, p_sizes text, p_avoid text) returns void language plpgsql security definer set search_path=public,extensions as $$
 declare m kk_people := kk__me(p_token); begin
   update kk_people set likes=left(trim(coalesce(p_likes,'')),300),sizes=left(trim(coalesce(p_sizes,'')),200),avoid=left(trim(coalesce(p_avoid,'')),300) where id=m.id; end $$;
+-- A person sets their own face photo; the organizer can set anyone's. '' removes it.
+create or replace function public.kk_face_save(p_code text, p_token uuid, p_admin uuid, p_id uuid, p_pic text) returns void language plpgsql security definer set search_path=public,extensions as $$
+declare g kk_groups; w uuid; begin
+  if p_id is null then w := (kk__me(p_token)).id; else g := kk__adm(p_admin,p_code); select id into w from kk_people where id=p_id and group_id=g.id; end if;
+  if w is null then raise exception 'That name is no longer on the list.'; end if;
+  if coalesce(p_pic,'')='' then delete from kk_faces where person_id=w; return; end if;
+  if length(p_pic)>24000 or p_pic !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$' then raise exception 'That photo did not work. Try another one.'; end if;
+  insert into kk_faces(person_id,data) values(w,p_pic) on conflict(person_id) do update set data=excluded.data,at=clock_timestamp(); end $$;
+create or replace function public.kk_faces_get(p_code text, p_ids uuid[]) returns json language plpgsql stable security definer set search_path=public,extensions as $$
+begin return (select coalesce(json_object_agg(p.id,f.data),'{}') from kk_faces f join kk_people p on p.id=f.person_id join kk_groups g on g.id=p.group_id where g.code=p_code and p.id=any(p_ids)); end $$;
 create or replace function public.kk_wish_save(p_token uuid, p_id uuid, p_title text, p_link text, p_note text, p_top boolean) returns void language plpgsql security definer set search_path=public,extensions as $$
 declare m kk_people := kk__me(p_token); l text := left(trim(coalesce(p_link,'')),600); begin
   if trim(coalesce(p_title,''))='' then raise exception 'What would you like? Type the gift.'; end if;
@@ -342,6 +356,7 @@ declare a jsonb := coalesce(p_args,'{}'); r json; i uuid := nullif(a->>'p_id',''
     when 'open' then r := kk_open(p_token);
     when 'me_save' then perform kk_me_save(p_token,a->>'p_likes',a->>'p_sizes',a->>'p_avoid');
     when 'wish_save' then perform kk_wish_save(p_token,i,a->>'p_title',a->>'p_link',a->>'p_note',(a->>'p_top')::boolean);
+    when 'face_save' then perform kk_face_save(p_code,p_token,p_admin,i,a->>'p_pic');
     when 'wish_del' then perform kk_wish_del(p_token,i);
     when 'theme_add' then perform kk_theme_add(p_code,(a->>'p_token')::uuid,(a->>'p_admin')::uuid,a->>'p_title');
     when 'theme_del' then perform kk_theme_del(p_admin,p_code,i);
